@@ -138,6 +138,27 @@ def main():
         print("CANDIDATE_COUNTS =",
               sorted(candidate_counts.take(10)))
 
+        # STEP 5: Triangle Counting
+        # AI-assisted code (ChatGPT, 2026-11-30)
+
+        edge_keys = edges.map(lambda edge: (edge, 1))
+
+        closed_triangles = candidate_counts.join(edge_keys, P)
+
+        triangle_count = closed_triangles.map(
+            lambda x: x[1][0]
+        ).sum()
+
+        print("EDGE_KEYS =", sorted(edge_keys.take(10)))
+
+        print("CLOSED_TRIANGLES =",
+              sorted(closed_triangles.take(10)))
+
+        print("JOIN_PARTITIONS =",
+              closed_triangles.getNumPartitions())
+
+        print("TRIANGLES =", triangle_count)
+
     finally:
         sc.stop()
 
