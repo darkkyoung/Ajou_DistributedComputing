@@ -20,6 +20,18 @@ def parse_edge(line):
     return (min(u, v), max(u, v))
 
 
+# STEP 3: Edge Orientation
+# AI-assisted code (ChatGPT, 2026-11-29)
+
+def orient_edge(record):
+    v, ((u, degree_u), degree_v) = record
+
+    if (degree_u, u) < (degree_v, v):
+        return (u, v)
+
+    return (v, u)
+
+
 def main():
     if len(sys.argv) != 3:
         print("Usage: triangle_count.py input_path P")
@@ -35,6 +47,8 @@ def main():
     sc.setLogLevel("WARN")
 
     try:
+        # STEP 1: Edge Normalization
+
         raw = sc.textFile(input_path)
 
         edges = (
@@ -50,7 +64,6 @@ def main():
         print("PARTITIONS =", edges.getNumPartitions())
         print("NORMALIZED_EDGES =", edges.count())
 
-
         # STEP 2: Degree Calculation
         # AI-assisted code (ChatGPT, 2026-11-29)
 
@@ -61,11 +74,41 @@ def main():
                 (edge[1], 1)
             ])
             .reduceByKey(lambda a, b: a + b, P)
+            .persist()
         )
 
         print("DEGREE_PARTITIONS =", degrees.getNumPartitions())
         print("DEGREES =", sorted(degrees.take(10)))
 
+        # STEP 3: Forward Neighbor Construction
+        # AI-assisted code (ChatGPT, 2026-11-29)
+
+        # Join 1
+        edges_with_u_degree = edges.join(degrees, P)
+
+        # Change key from u to v
+        edges_by_v = edges_with_u_degree.map(
+            lambda x: (x[1][0], (x[0], x[1][1]))
+        )
+
+        # Join 2
+        edges_with_degrees = edges_by_v.join(degrees, P)
+
+        # Edge orientation
+        oriented_edges = edges_with_degrees.map(orient_edge)
+
+        # Forward neighbors
+        neighbors = (
+            oriented_edges
+            .groupByKey(P)
+            .mapValues(list)
+        )
+
+        print("ORIENTED_EDGES =", sorted(oriented_edges.take(10)))
+
+        print("FORWARD_NEIGHBORS =", sorted(
+            (u, sorted(ns)) for u, ns in neighbors.take(10)
+        ))
 
     finally:
         sc.stop()
