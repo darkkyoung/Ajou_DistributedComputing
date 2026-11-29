@@ -1,5 +1,6 @@
 
 import sys
+from itertools import combinations
 from pyspark import SparkContext
 
 
@@ -30,6 +31,16 @@ def orient_edge(record):
         return (u, v)
 
     return (v, u)
+
+
+# STEP 4: Triangle Candidate Generation
+# AI-assisted code (ChatGPT, 2026-11-29)
+
+def generate_candidates(record):
+    u, ns = record
+
+    for v, w in combinations(ns, 2):
+        yield ((min(v, w), max(v, w)), 1)
 
 
 def main():
@@ -109,6 +120,23 @@ def main():
         print("FORWARD_NEIGHBORS =", sorted(
             (u, sorted(ns)) for u, ns in neighbors.take(10)
         ))
+
+        # STEP 4: Triangle Candidate Generation
+        # AI-assisted code (ChatGPT, 2026-11-29)
+
+        candidates = neighbors.flatMap(generate_candidates)
+
+        candidate_counts = candidates.reduceByKey(
+            lambda a, b: a + b, P
+        )
+
+        print("CANDIDATES =", sorted(candidates.take(10)))
+
+        print("CANDIDATE_PARTITIONS =",
+              candidate_counts.getNumPartitions())
+
+        print("CANDIDATE_COUNTS =",
+              sorted(candidate_counts.take(10)))
 
     finally:
         sc.stop()
