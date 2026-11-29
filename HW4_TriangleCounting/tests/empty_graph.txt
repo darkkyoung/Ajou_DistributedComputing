@@ -1,0 +1,4 @@
+# Empty graph after normalization
+1 1
+2 2
+3 3
