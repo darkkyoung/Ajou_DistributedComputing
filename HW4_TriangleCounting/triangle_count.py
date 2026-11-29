@@ -44,10 +44,28 @@ def main():
             .map(parse_edge)
             .filter(lambda edge: edge[0] != edge[1])
             .distinct(P)
+            .persist()
         )
 
         print("PARTITIONS =", edges.getNumPartitions())
         print("NORMALIZED_EDGES =", edges.count())
+
+
+        # STEP 2: Degree Calculation
+        # AI-assisted code (ChatGPT, 2026-11-29)
+
+        degrees = (
+            edges
+            .flatMap(lambda edge: [
+                (edge[0], 1),
+                (edge[1], 1)
+            ])
+            .reduceByKey(lambda a, b: a + b, P)
+        )
+
+        print("DEGREE_PARTITIONS =", degrees.getNumPartitions())
+        print("DEGREES =", sorted(degrees.take(10)))
+
 
     finally:
         sc.stop()
